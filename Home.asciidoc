@@ -1,0 +1,321 @@
+
+ 
+PEW
+
+Le PE Wrapper (PEW) est la « porte d’entrée » vers le Système d’Information de la BGL et est donc un composant très important.
+ 
+Son rôle principal est d’exposer des APIs vers les applications front qui les consomment. Afin d’assurer un découplage entre les applications front et les PEW, le protocole utilisé est le protocol REST/Json qui est technology neutral et peut ainsi être utilisé par des consommateurs utilisant différentes technologies et frameworks : iOS, Android, Angular, Backbone, …
+ 
+Les standards (techniques) à respecter pour la définition des APIs REST sur les PEW sont formalisés ici : https://socialbusiness.group.echonet/wikis/home?lang=fr-fr#!/wiki/W63bfcb8d011b_43d5_a165_f35fedb57a3c/page/REST%20APIs
+ 
+A noter qu’il est également important de porter un soin particulier à la définition des APIs d’un point de vue fonctionnel :
+•	Exposer les informations nécessaires aux consommateurs, pensez "API First" et pas exposer "ce que le backend me fournit"...
+•	Utilisation de mots en anglais, clairs et précis, adaptés au contexte fonctionnel
+•	 « Se mettre à la place du consommateur » et fournir toutes les indications nécessaires à l’utilisation de l’APIs dans la documentation (via Swagger) :
+o	Pré et post conditions
+o	Code d’erreurs
+o	Règles de validations sur les inputs
+o	Contraintes de sécurité
+o	…
+•	Découpage des différentes APIs en blocs fonctionnels cohérents
+ 
+Bien que souvent assez simple de par sa nature « passe plat », le PEW porte une responsabilité importante d’un point de vue de la sécurité. En effet, en tant que « porte d’entrée » vers le SI BGL, il devra s’assurer que seules les requêtes autorisées seront exécutées et que seules les données autorisées seront retournées.
+
+Services FUSTA
+
+Les services FUSTA sont les composants dans notre architecture qui implémentent la logique métier.
+Ces services internes ne peuvent pas être appelés en direct par les applications front.
+Une couche de service de présentation, les PE Wrapper, jouera les intermédiaires entre les fronts et les services FUSTA.
+Ils peuvent, par contre, s’appeler entre eux pour faire de la composition des services de base.
+
+Les services FUSTA gèrent leurs données dans les bases de données standards de la BGL.
+Actuellement, 3 bases de données sont standard : Oracle, Postgres et SQL Server. De nouvelles bases de données pourraient également être utilisées à l’avenir pour bénéficier des nouvelles possibilités offertes par les bases de type NoSQL (MongoDB, Cassandra, Elasticsearch, Reddis, …)
+Une partie de la logique métier exposée dans les services FUSTA peut également être déléguée à des composansts legacy (Boost/Java, CTG, Mom), ou à des partenaires (ex: Six services) ou progiciles (ex: Triple A).
+ 
+PE Wrapper	FUSTA
+Expose ses services vers l’extérieur (les fronts customers ou employés, les partenaires externes)	Expose ses services uniquement à des serveurs « trustés », typiquement les PE Wrapper
+Implémente une logique de présentation (formatage, transformation de données)	Implémente de la logique métier, les accès aux base de données, encapsule les backend legacy ou les progiciels
+Implémente des contrôles de sécurité forts afin de s’assurer que seules les requêtes autorisées seront exécutées et seules les données autorisées seront retournées.	(Evolution en cours) « trust » les contrôles réalisés par les PE Wrapper et restreint les accès aux services FUSTA via la couche d’infrastructure
+Pas de composition de PE Wrapper, les PEW ne peuvent pas s’appeler l’un l’autre et n’offre pas de « reuse »	Les services FUSTA sont réutilisables et peuvent être composés pour offrir des services de plus haut niveau
+ 
+FRONT 
+Ces composants sont développés sur base des stacks techniques de référence actuels (voir la typologie de composants):
+   
+Voici quelques recommandations à cet égard :
+ 
+•	Avoir un découplage entre le front et la partie serveur. Par le passé, les technologies utilisées (Swing, JSP, GWT…) ne nous permettaient pas d’avoir ce découplage. Aujourd’hui, les technologies utilisées, tant du côté du front (iOS, Android, Angular, Backbone, …) que du côté du serveur nous permettent d’avoir ce découplage, avec un serveur qui expose des APIs au format REST/Json qui est technology neutral et qui permet de développer le front et le PE Wrapper de façon loosly coupled.
+ 
+•	Applications modulaires : Il est plus facile de migrer une petite application que des applications énormes comme peuvent l’être PCL ou DCL.
+ 
+•	Eviter trop de surcouche propriétaires. Les frameworks du marché actuels ont atteint une maturité qui permet de réduire ces surcouches et il est donc recommandé d’utiliser les librairies du marché. C’est également le cas pour les aspects d’ergonomie où les frameworks actuels viennent avec des bibliothèques graphiques déjà très riches et des concepts de design applicatif qu’il est recommandé de respecter (utilisation du material design).
+ 
+•	KISS (Keep It Simple Stupid) : éviter la complexité dans les interfaces utilisateurs et challenger le métier !
+ 
+Angular est un framework moderne et que l’on a choisi très tôt puisque nous avons commencé les travaux d’intégration dans notre framework d’entreprise avant même qu’il ne soit officiellement dans un statut « release ».  Nous avons donc l’espoir de pouvoir l’utiliser pendant une longue période, d’autant qu’il succède AngularJS qui a suscité un engouement énorme sur le marché. Il est cependant essentiel de veiller à respecter ces recommandations afin de faciliter la maintenance de nos applications à long terme.
+KIBANA
+ 
+
+ 
+ 
+ 
+ 
+
+ 
+Le découpage interne d’un PEW est basé sur un double découpage illustré ci-dessous :
+ 
+Découpage « technique » :
+ 
+•	Controller : expose les services en utilisant le protocole REST / http, ce composant s’occupe exclusivement de ces aspect et délègue l’exécution proprement dite au service exporter.
+•	Service Exporter : implémente la logique du service, qui, pour un PE Wrapper, sera essentiellement :
+o	de la validation des inputs
+o	gestion de la sécurité
+o	formatage des données
+o	agrégation de plusieurs services FUSTA
+o	…
+•	Les composants d’appel aux services FUSTA, qui sont en fait les jars API qui sont fournis par ces services.
+ 
+Découpage « fonctionnel » :
+ 
+Comme expliqué dans différentes sources, dont un article de Martin Fowler (https://martinfowler.com/bliki/PresentationDomainDataLayering.html) dont est extrait ce schéma, il est recommandé de ne pas utiliser le découpage technique décrit ci-dessus comme découpage de premier niveau (pour organiser les packages Java), mais plutôt d’avoir un découpage fonctionnel.
+ 
+ 
+ 
+Cette recommandation est également reprise dans la presentation de Simon Brown à Devoxx sur les “Modular Monoliths” : https://youtu.be/kbKxmEeuvc4 , http://static.codingthearchitecture.com/presentations/sa2015-modular-monoliths.pdf
+ 
+Concrètement, il est donc recommandé de grouper les fonctionnalités similaires dans un même package Java ou nous retrouverons des classes différentes pour le contrôleur, le service exporter.
+ 
+Cela permet :
+•	De respecter le principe de design de « high cohesion, loose coupling » https://en.wikipedia.org/wiki/Cohesion_%28computer_science%29. Les classes qui participent à la réalisation d’une même fonctionnalité ont effectivement une haute cohésion et se retrouvent l’une à côté des autres (dans le même package Java), alors que les classes implémentant des fonctionnalités différentes ont un couplage faible.
+•	De réduire la visibilité des classes/méthodes Java puisque les autres classes qui en ont besoin sont dans le même package.
+•	De réduire la taille des classes Java, car on ne fait plus un contrôleur / Service Exporter qui regroupent tous les services du PE Wrapper. Cela facilite la lisibilité du code, la maintenance, les tests, …
+•	En cas de besoin d’un découpage ultérieur du PEW, cela facilite le refactoring nécessaire, grâce au couplage faible entre les packages Java :
+ 
+API REST
+Le contrôleur est le composant qui expose l'API REST vers les consommateurs.
+Il est essentiel de bien respecter les standards sur les APIs REST décrits en détails ici :
+ Standards BGL pour la définition des APIs REST
+LOGIQUE IMPLEMENTEE DANS LE CONTROLEUR
+Le contrôleur est essentiellement un passe-plat, son objectif principal étant d'exposer les services du PE Wrapper en tant que services REST sur HTTP
+Pour cela, il va essentiellement
+•	Définir des méthodes pour chaque endpoint REST et utiliser les annotation Spring (@PostMapping) pour définir le mapping REST
+•	Déléguer l'exécution à un "ServiceExporter" qui est une classe complétement indépendante de REST et HTTP
+•	Gérer les code statut HTTP qui doivent être retournés en cas d'erreur (error handler)
+•	Gérer des notions de sécurité liées à l'exposition du service en y associant le DAC level (niveau d'authentification) nécessaire via des annotations
+Pour rappel, pour des raison de sécurité, les endpoints REST sont en principe basés sur une exposition en mode POST en utilisant l’annotation @PostMapping et en rajoutant le verbe en suffixe.
+      Exemple complet de controleur
+INTERET DU DECOUPAGE CONTROLLER / SERVICEEXPORTER
+Le découpage entre ces deux classes permet de bien isoler l'implémentation du service de son exposition en utilisant un protocol donné.
+En effet, les protocoles peuvent évoluer dans le temps (Corba, RMI, SOAP, REST, ...) alors que l'implémentation du service peut rester stable.
+De plus, un même PE Wrapper pourrait exposer ses services sur plusieurs protocoles.
+Cela peut être par exemple le cas pour permettre une exposition synchrone via REST/Http et un exposition asynchrone via JMS, comme illustré ci dessous.
+Il est donc important de bien mettre
+•	toute la logique d'implémentation dans le service exporter
+•	toute la logique d'exposition dans le controller
+ 
+Swagger est intégré dans le PE Wrapper et permet d’avoir une page de documentation des APIs exposées par le PE Wrapper :
+ 
+ 
+ 
+Cette page est construite dynamiquement par Swagger en inspectant le code des différents contrôleurs du PE Wrapper.
+ 
+Cependant, pour que l’API présentée par Swagger soit bien documentée, il faut ajouter des annotations Swagger au niveau de la classe du contrôleur :
+ 
+@Api(basePath = "/rest/v1/third-party", value = "third-party", description = "Operations with thirdparty", produces = "application/json")
+ 
+Et au niveau des différentes méthodes :
+ 
+@ApiOperation(value = "get a thirdparty", notes = "get thirdparty with smid id")
+@ApiResponses(value = {
+@ApiResponse(code = 200, message = "Successful retrieval of thirdParty detail", response = ThirdParty.class),
+@ApiResponse(code = 400, message = "Fields are with validation errors"),
+@ApiResponse(code = 500, message = "Internal server error")})
+ 
+ROLE DU SERVICEEXPORTER
+C'est le service exporter qui implémente réellement la logique du PE Wrapper et il le fait de façon indépendante du protocole qui sera utilisé pour exposer ce service (REST, JSM, ...).
+Typiquement, c'est le PE Wrapper qui doit
+•	Valider les inputs
+o	Une validation des annotations de type JSR330 est faite automatiquement par le framework, veillez à bien définir ces annotations sur tous vos DTOs input !
+o	Les validations peuvent également porter sur des aspects de sécurité et seront détaillée dans ce contexte (par exemple vérfier qu'un client demande des informations qui lui appartiennent)
+o	Toute autre validation peut également être faite dans le code du service exporter
+•	En tant que porte d'entrée vers le SI de la BGL, le PEW a un rôle important concernant la sécurité et doit donc adresser ces aspects.
+•	Implémenter la logique d'aggrégation, de transformation, de formatage, ... nécessaire pour exposer un service adéquat à ses consommateurs sur base des services FUSTA qu'il va pouvoir consommer lui-même.
+ 
+IMPLEMENTATION
+Le classe du Service Exporter est annotée par l’annotation @Service de Spring et par l’annotation @ServiceExporter de RSA, ce qui lui permet de profiter des aspects transverses (validation des inputs, monitoring, ...) gérés par le framework d'entreprise.
+ 
+Le Service Exporter injecte les service FUSTA dont il a besoin via des annotations Spring @Autowired.
+ 
+L’implémentation des méthodes utilise les services FUSTA et implémente toute la logique (formatage, agrégation, transformation, …) nécessaire. Si cette logique devient complexe, il est utile de structurer son code en le refactorisant sur plusieurs classes afin de garantir d’avoir du « clean code »  et respecter les principes de design SOLID.
+
+LOGS
+INTRODUCTION
+La gestions des logs applicatifs est un élément très important dans le code d'une application et qui doit tenir compte de plusieurs aspects :
+•	Les logs sont une aide précieuse pour le développeur lorsqu'il doit investiguer un problème en PROD
+•	Les logs peuvent également aider le développeur à debugger une application en cours de développement
+•	Les logs trop verbeux peuvent poser des problèmes de performance à l'application, ainsi que des problèmes de stockage, d'espace disque, ...
+•	Logger des informations confidentielles pose des problèmes de sécurité assez évidents !
+LOG LEVELS
+Il est essentiel d'utiliser le bon niveau de log à chaque fois que vous codez un log !
+Cela permet en effet d'éviter d'avoir trop de log en PROD, alors que l'on peut en avoir plus en environnement de non-PROD.
+De plus, grâce à la Spring Admin Console, il est très facile de modifier le niveau de log des loggers à chaud
+ 
+
+ 
+
+Dans notre architecture cible le PE Wrapper joue un rôle très important d’un point de vue de la sécurité, car il est la “porte d’entrée” vers le système d’information de la BGL que ce soit pour les applications Employé, les applications Customer ou les systèmes de nos partenaires dans le groupe ou hors du groupe.
+ 
+Ce positionnement dans l’architecture lui attribue une responsabilité importante en termes de sécurité :
+ 
+CONFIG 
+
+Les composants développés en Spring Boot (PE Wrapper, service FUSTA) doivent être configurés correctement pour fonctionner dans un environnement donné.
+•	Ils peuvent avoir différents profiles Spring pour différencier différents modes de fonctionnement. Typiquement, un profil local pourra, par exemple, être utilisé lorsque le composant tourne en « local », sur le poste du développeur.
+•	Ils doivent avoir des URLs ou des users/pwd pour des accès vers d’autres composants tels que des services FUSTA, une base de données, ...
+•	Ils doivent configurer leur niveau de log
+•	…
+Le fichier de configuration principal d'une application Spring Boot est le fichier application.yml qui sera déployé dans le composant.
+Afin de tenir compte des différences entre environnements, certaines données dans ce fichier ne sont pas valorisées directement dans ce fichier, elles ont une valeur, par convention "OVERRIDE", pour indiquer que leur valeur sera surchargée par un autre fichier et sont docummentées pour expliquer ce qu'elles doivent contenir :
+ 
+boot:
+     admin:
+       url: "OVERRIDE" #the Spring Boot Admin server to register at
+       client:
+         enabled: true
+         service-url: "OVERRIDE" # Client-service-url to register with
+         management-url: "OVERRIDE" # Client-management-url to register with
+         health-url: "OVERRIDE" # Client-health-url to register with, used by Spring Boot admin console to get health informations
+ 
+Un fichier supplémentaire, application-deployed.yml pour les environnements déployés ou application-local.yml  lorsque le composant est utilisé en local sur le poste du développeur, sera également pris en compte dans la configuration de l'application.
+•	Ce fichier contient les valeurs des propriétés marquées "OVERRIDE" dans application.yml.
+•	Ce fichier n’est pas inclus dans le composant qui est buildé puis déployé "à l'identique" dans les différents environnements.
+ 
+Ce fichier sera géré dans un repository GIT sépararé du repo contenant les sources. Les repos GIT de config sont organisés par composant et auront des branches séparées pour représenter chaque environnement.
+ 
+Lors du déploiement, pour un déploiement Tomcat classique, ou lors de l'instantiation du container docker, le fichier de config sera cloné depuis la branche correspondant à l'environnement et seraplacé à côté du war du composant.
+ 
+Une proprité système (-D option) ainsi qu'un profile Spring permettront d’indiquer le nom de ce fichier au démarrage de la JVM pour qu'il soit pris en compte par l'application.
+ 
+
+Rappel de ce qu’est un test unitaire :
+ 
+ 	•	A unit test is an automated piece of code that invokes the unit of work being tested, and then checks some assumptionsabout a single end result of that unit.
+ 
+•	A unit test is almost always written using a unit testing framework. 
+It can be written easily and runs quickly. It’s trustworthy, readable, and maintainable. It’s consistent in its results as long as production code hasn’t changed
+ 
+•	A unit of work is the sum of actions that take place between the invocation of a public method in the system and a single noticeable end result by a test of that system.
+ 
+Les tests unitaires sont essentiels dans une démarche de qualité du code, car ils permettent de tester la logique métier implémentée dans le code, et de s'assurer que cette logique ne subit pas derégression lorsque le code évolue dans le temps.
+ 
+  Il est primordial d’adopter une approche TDD (Test Driven Development) afin de bénéficier au maximum des avantages des tests unitaires.
+ 
+En effet, cela permet de
+•	Identifier au plus tôt les bugs (et donc diminue les coûts de développement)
+•	Améliorer le design du code, le rendre plus facilement testable et facilite également l’écriture du test lui-même, ce qui réduit également les coûts du développement
+ 
+Les tests unitaires peuvent se faire sur le contrôleur, sur le service exporter ou sur les classes helper de votre code, mais en aucun cas ils ne doivent invoquer des systèmes extérieur tels que les services FUSTA.
+ 
+Un point essentiel est donc de gérer les « mocks » sur les services FUSTA ou sur les autres classes de votre PE Wrapper.
+ 
+Dans certains cas, la configuration d'un mock en utilisant Mockito peut devenir asse complexe et il est plus simple de fournir un classe d'implémentation et de l'injecter dans vos beans.
+Typiquement, cela implique d'implémenter une interface et cela présente des inconvénients majeurs
+•	Il faut implémenter toutes les méthodes de l'interface, même si on n'eb utilise que quelques-une dans notre test
+•	Si de nouvelles méthodes sont ajoutées à l'interface plus tard, le code du mock ne compile plus car il doit implémenter les nouvelles méthodes de l'interface
+ 
+  AbstractClassInstantiator permet de définir une classe abstraite, et donc de ne pas implémenter toutes les méthodes d'une interface, et de pouvoir instancier cette classes. Cela permet de définir des mocks plus simplement, et surtout de faciliter la maintenance de ces mocks et de vos tests.
+ 
+Le tableau suivant reprend les différentes classes d’un PE Wrapper et les tests unitaires qui devraient être couverts :
+ 
+
+
+
+Type de classe	Ce qui doit être testé	Ce qui doit être mocké
+Service Exporter	La logique implémentée dans le Service Exporter (transformation de donnée, formatage, aggrégation, calculs, …)
+ 
+Ne pas se limiter « au cas normal », mais prendre les valeurs extrêmes, les cas d’erreurs, …
+ 
+Il faut également tester la partie de la sécurité qui est pourrait être implémentée dans le PE Wrapper (gestion des autorisations ou des niveaux d’authentification)
+ 	Les appels de services FUSTA ou tout autre dépendance, surtout celles vers un système externe.
+Dtos	Principalement un tests de type « isMonkeyProof » (disponible sur RsaMatchers) qui teste l’ensemble des méthodes classiques d’un POJO (getters, setters, toString, hashCode, equals, …)
+ 	En principe, ce type d’objets n’a pas de dépendance à mocker
+Controller	Le controller ne fait en principe que la gestion de l’exposition en http, il faut donc seconcentrer sur ces aspects, notamment les codes status http, la gestion des erreurs ainsi que les aspects de sécurité qui pourrait être implémentée dans lecontroller (dac level) 	Les appels vers le service exporter (avec Mockito)
+ 
+Les objets liés à http avec MockMvc de Spring
+ 
+Autres classes (helper, validator, mapper, …)	Toute logique implémentée dans ces classes.	Les appels de services FUSTA ou tout autre dépendance, surtout celles vers un système externe.
+ 
+ 
+Contrairement aux tests unitaires, les tests d’intégration peuvent invoquer des dépendances externes, telles que des services FUSTA, des bases de données, ...
+ 
+Ces tests sont tout aussi importants que les tests unitaires et permettent de tester le PEW dans son contexte global avec de véritables dépendances, et ainsi identifier des problèmes, non seulement dans le composant lui-même mais aussi dans ses interactions avec le SI dans son ensemble.
+ 
+Grâce à Spring Boot, il est possible d’automatiser l’exécution des tests d’intégration dans la plateforme d’intégration continue et de générer un rapport dans Sonar sur la couverture de code de ces tests. Le test d'intégration va faire trouner le PEW dans un "tomcat embedded" dans la même JVM que le test lui-même.
+
+ 
+Une configuration de test est nécessaire, avec les URL des services, des base de données, les user/password, ...
+ 
+Comme les tests d’intégration utilisent de réelles dépendances, ils seront dépendant des données utilisées par ces dépendances.
+Typiquement, les services FUSTA et la base de donnée d’ASM ou de QA.
+ 
+Le problème est que ces données ne sont pas stables dans le temps (d’une release à l’autre) et que l’environnement n’est pas dédié aux tests automatisés.
+Les tests tournent donc en parallèle avec l’utilisation des applications par des users ou l’exécution de batch…
+
+ 
+
+Ensuite, lorsqu’un développeur veut voir le statut des composants déployés dans un environnement, il pourra utiliser l’admin console, qui lui fournit
+•	la liste des composants démarrés avec leur statut (health)
+•	Des détails sur les paramètres de l’application (system properties, spring application config, …)
+•	Des metrics concernant chaque composant sur la gestion de la mémoire, des threads, des classes, …
+•	Un lien vers la home page de chaque composant, qui, pour un PEW sera sa page Swagger (voir la config de l'application) permettant ainsi de facilement, accèder à la documentation des APIs exposées par nos différents PEW.
+•	D’autres liens utiles, comme un lien vers le monitoring (et donc SARA/RAI, Javadoc, …)
+•	Une vue sur l’ensemble des loggers créés et qui permet en outre de modifier le niveau de log souhaité.
+ 
+Qu'est ce qu'Elastic ?
+•	Elastic est une solution opensource pour réaliser de l’indéxation et de la recherche full-text en temps réel sur de gros volumes de données.
+•	La solution est développée en java, s’appuie sur le moteur d’indexation « apache Lucene » et fonctionne de manière hautement distribuée.
+•	Elle permet de réaliser des analyses sur les données et de les afficher sous la forme de tableaux de bord dédiés.
+•	C’est un composant Devops souvent utilisé comme concentrateur de logs techniques.
+•	Wikipedia, facebook et netflix l’ont déjà adopté depuis de nombreuses années !
+Les Cas d'usage
+•	Concentrateur de logs : Plate-forme centralisée pour gérer de manière uniforme les logs techniques et applicatifs.
+•	Moteur de recherche : Possibilité de créer des requêtes complexes pour rechercher du contenu dans des documents ou des logs techniques.
+•	Analyse de données : Création de tableau de bord pour de l’analyse des données (visualisations, tendances, statistiques …)
+ 
+Bénéfices
+•	Pour l’infrastructure IT : Accéder de manière groupée et rapide aux logs des composants à administrer (OS, middleware, database …)
+•	Pour le développement : Accéder facilement au contenu des logs applicatifs et faciliter les investigations en cas d’incidents
+•	Pour les projets : Créer des statistiques et tableaux de bord sur base de contenu métier provenant des logs
+•	Pour les équipes sécurité : Permettre de segmenter les droits d’accès aux logs en fonction de leur nature
+ 
+Aspects fonctionnels
+Composants clés
+•	Elasticsearch: Base de données NoSQL orientée document intégrant un moteur de recherche full-text
+•	Logstash: Outil permettant de collecter, filtrer, transformer et envoyer les logs vers Elasticsearch
+•	Beats: Agents légers à installer sur les serveurs permettant de transporter les logs vers logstash ou Elasticsearch
+•	Kibana: Interface web permettant de rechercher dans les logs et créer des tableaux de bord
+ 
+La chaine d'outils DEVOPS se compose des technologies suivante :
+Gestion des sources :	GIT
+Build :	Maven
+NPM
+Gestion des dépots de package/artefacts :	Nexus
+Artifactory
+Orchestrateur de la plateforme d'intégration continue :	Jenkins
+Analyse statique du code :	sonarqube
+Automatisation des déploiements :	CA Release Automation
+Automatisation des tests :	junit (test unitaire)
+Plugin failsafe (test d'intégration)
+RobotFramework
+Automatisation des pipelines release et gestion du gating :	CA Continuous Delivery Director
+Dashboarding :	CA Continuous Delivery Director
+JIRA
+Gestion de la release :	JIRA
+Portfolio for JIRA
+Provisionnement des infrastructures Conteneur :	Rancher
+Docker
+Provisionnement des bases de données :	Delphix
+Centralisation des logs :	Elastic search
+Kibana
+ 
+ 
+ 
